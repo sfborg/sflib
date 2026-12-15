@@ -115,20 +115,20 @@ func TestDownload(t *testing.T) {
 	}
 
 	tests := []struct {
-		name    string
-		url     string
-		files   int
-		suffix  string
+		name   string
+		url    string
+		files  int
+		suffix string
 	}{
 		{
 			name:   "sqlite zip",
-			url:    "http://opendata.globalnames.org/sfga/tests/0147-vascan-2026-05-14-v37.16.sqlite.zip",
+			url:    "http://opendata.globalnames.org/sfga/tests/0147-vascan-2026-08-04-v37.16.sqlite.zip",
 			files:  1,
 			suffix: ".sqlite",
 		},
 		{
 			name:   "sql zip",
-			url:    "http://opendata.globalnames.org/sfga/tests/0147-vascan-2026-05-14-v37.16.sql.zip",
+			url:    "http://opendata.globalnames.org/sfga/tests/0147-vascan-2026-08-04-v37.16.sql.zip",
 			files:  2,
 			suffix: ".sql",
 		},

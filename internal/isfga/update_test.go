@@ -2,6 +2,7 @@ package isfga_test
 
 import (
 	"context"
+	"database/sql"
 	"os"
 	"path/filepath"
 	"testing"
@@ -200,4 +201,58 @@ func TestAddParentsVirus(t *testing.T) {
 	`).Scan(&realmCount)
 	assert.Nil(err)
 	assert.Greater(realmCount, 0, "taxa should have Realm and RealmID set")
+}
+
+// TestMigrateEnumData checks that enum tables are reloaded from the
+// newer schema during migration, even when the DDL did not change: v0.5.2
+// added ORTHOGRAPHIC_VARIANT to nom_status, and values absent from the schema
+// are removed.
+func TestMigrateEnumData(t *testing.T) {
+	require := require.New(t)
+	dir := filepath.Join(testDir, "migrate-seed")
+	err := os.Mkdir(dir, 0755)
+	require.NoError(err)
+	defer os.RemoveAll(dir)
+
+	// Prepare a v0.5.1 archive with a stale enum value.
+	srcDir := filepath.Join(dir, "src")
+	require.NoError(os.Mkdir(srcDir, 0755))
+	path := filepath.Join(srcDir, "ptero_v0.5.1.sqlite")
+	data, err := os.ReadFile("../../testdata/sfga/ptero_v0.5.1.sqlite")
+	require.NoError(err)
+	require.NoError(os.WriteFile(path, data, 0644))
+	db, err := sql.Open("sqlite", path)
+	require.NoError(err)
+	_, err = db.Exec("INSERT INTO nom_status (col__id) VALUES ('STALE_STATUS')")
+	require.NoError(err)
+	require.NoError(db.Close())
+
+	a := isfga.New()
+	err = a.Fetch(path, dir)
+	require.NoError(err)
+
+	_, err = a.Connect()
+	require.NoError(err)
+	var count int
+	err = a.Db().QueryRow(
+		"SELECT count(*) FROM nom_status WHERE col__id = 'ORTHOGRAPHIC_VARIANT'",
+	).Scan(&count)
+	require.NoError(err)
+	require.Equal(1, count)
+
+	err = a.Db().QueryRow(
+		"SELECT count(*) FROM nom_status WHERE col__id = 'STALE_STATUS'",
+	).Scan(&count)
+	require.NoError(err)
+	require.Equal(0, count)
+
+	// Other enum tables are still populated.
+	err = a.Db().QueryRow("SELECT count(*) FROM rank").Scan(&count)
+	require.NoError(err)
+	require.Greater(count, 100)
+
+	// Taxon data must be untouched.
+	err = a.Db().QueryRow("SELECT count(*) FROM taxon").Scan(&count)
+	require.NoError(err)
+	require.Equal(1700, count)
 }

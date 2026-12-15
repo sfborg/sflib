@@ -10,10 +10,10 @@ var (
 	repoURL = "https://github.com/sfborg/sfga"
 
 	// repoTag of the sfga repo to get correct schema version.
-	repoTag = "v0.5.1"
+	repoTag = "v0.5.2"
 
 	// schemaHash is the sha256 sum of the correponding schema version.
-	schemaHash = "dd7a806e1384d"
+	schemaHash = "2ab6439a931371d64"
 
 	// SchemaVersion is the desired SFGA schema version.
 	SchemaVersion = repoTag

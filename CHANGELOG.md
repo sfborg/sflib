@@ -5,6 +5,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.6.3] - 2026-12-15 Tue
+
+- Add: SFGA schema v0.5.2 support (sflib now targets SFGA v0.5.2).
+- Add: orthographic variant (ORTHOGRAPHIC_VARIANT) nomenclatural status
+  in coldp NomStatus enum.
+- Add: test that the right SFGA schema is downloaded.
+- Fix: migration now reloads enum tables (nom_status, rank, etc.) from the
+  target schema.sql, so enum rows added without DDL changes (e.g.
+  ORTHOGRAPHIC_VARIANT in SFGA v0.5.2) reach migrated archives. Stale enum
+  values are removed.
+- Fix: migration rebuilds tables with implicit foreign keys (`REFERENCES
+  taxon` without column, used before SFGA v0.5.0) before Atlas inspection,
+  because Atlas cannot inspect them.
+- Update: modules (Go 1.27.3, atlas v1.4.0, gnlib v0.72.0, etc.).
+
 ## [v0.6.2] - 2026-05-14 Thu
 
 - Add: minimal SFGA version as v0.5.1 and removed replace statement for the
@@ -261,6 +276,7 @@ Add: Fetching repo works.
 
 This document follows [changelog guidelines]
 
+[v0.6.3]: https://github.com/sfborg/sflib/compare/v0.6.2...v0.6.3
 [v0.6.2]: https://github.com/sfborg/sflib/compare/v0.6.1...v0.6.2
 [v0.6.1]: https://github.com/sfborg/sflib/compare/v0.6.0...v0.6.1
 [v0.6.0]: https://github.com/sfborg/sflib/compare/v0.5.11...v0.6.0

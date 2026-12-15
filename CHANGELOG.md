@@ -5,6 +5,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Add: migration of SFGA archives from v0.3.25 (was v0.5.1). Older schemas
+  used column names without the `col__` prefix and are still refused,
+  because migration would drop their data.
+- Fix: enum tables reload failed when Atlas left foreign keys enforcement
+  on.
+
 ## [v0.6.3] - 2026-12-15 Tue
 
 - Add: SFGA schema v0.5.2 support (sflib now targets SFGA v0.5.2).

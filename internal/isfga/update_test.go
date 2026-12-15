@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/gnames/gnlib"
+	"github.com/sfborg/sflib/config"
 	"github.com/sfborg/sflib/internal/isfga"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -255,4 +256,109 @@ func TestMigrateEnumData(t *testing.T) {
 	err = a.Db().QueryRow("SELECT count(*) FROM taxon").Scan(&count)
 	require.NoError(err)
 	require.Equal(1700, count)
+}
+
+// TestMigrateOldVersions migrates archives from the oldest supported SFGA
+// schemas. Their tables use foreign keys without explicit columns
+// (`REFERENCES taxon`), which have to be rebuilt before Atlas inspection.
+func TestMigrateOldVersions(t *testing.T) {
+	tests := []string{"v0.3.25", "v0.4.4"}
+
+	for _, v := range tests {
+		t.Run(v, func(t *testing.T) {
+			require := require.New(t)
+			dir := t.TempDir()
+
+			path := "../../testdata/sfga/mini_" + v + ".sql"
+			a := isfga.New()
+			err := a.Fetch(path, dir)
+			require.NoError(err)
+			require.Equal(config.SchemaVersion, a.Version())
+
+			db, err := a.Connect()
+			require.NoError(err)
+			defer a.Close()
+
+			var implicitFKs int
+			err = db.QueryRow(`
+SELECT count(*)
+  FROM sqlite_master m, pragma_foreign_key_list(m.name) p
+  WHERE m.type = 'table' AND p."to" IS NULL`).Scan(&implicitFKs)
+			require.NoError(err)
+			require.Zero(implicitFKs)
+
+			var name, authorship, refID string
+			err = db.QueryRow(`
+SELECT col__scientific_name, col__authorship, col__reference_id
+  FROM name WHERE col__id = 'n1'`).Scan(&name, &authorship, &refID)
+			require.NoError(err)
+			require.Equal("Felis catus", name)
+			require.Equal("Linnaeus, 1758", authorship)
+			require.Equal("r1", refID)
+
+			var nameID, family string
+			err = db.QueryRow(`
+SELECT col__name_id, col__family FROM taxon WHERE col__id = 't1'`,
+			).Scan(&nameID, &family)
+			require.NoError(err)
+			require.Equal("n1", nameID)
+			require.Equal("Felidae", family)
+
+			var synNameID string
+			err = db.QueryRow(`
+SELECT col__name_id FROM synonym WHERE col__taxon_id = 't1'`,
+			).Scan(&synNameID)
+			require.NoError(err)
+			require.Equal("n2", synNameID)
+
+			var vern string
+			err = db.QueryRow(`
+SELECT col__name FROM vernacular WHERE col__taxon_id = 't1'`,
+			).Scan(&vern)
+			require.NoError(err)
+			require.Equal("domestic cat", vern)
+
+			// media had implicit foreign keys and was rebuilt.
+			var url string
+			err = db.QueryRow(`
+SELECT col__url FROM media WHERE col__taxon_id = 't1'`).Scan(&url)
+			require.NoError(err)
+			require.Equal("https://example.org/felis-catus.jpg", url)
+
+			var count int
+			err = db.QueryRow(`
+SELECT count(*) FROM nom_status WHERE col__id = 'ORTHOGRAPHIC_VARIANT'`,
+			).Scan(&count)
+			require.NoError(err)
+			require.Equal(1, count)
+		})
+	}
+}
+
+// TestMigrateBelowMinVersion checks that archives older than
+// config.RepoMinVersion are refused instead of losing data.
+func TestMigrateBelowMinVersion(t *testing.T) {
+	require := require.New(t)
+	dir := t.TempDir()
+
+	srcDir := filepath.Join(dir, "src")
+	require.NoError(os.Mkdir(srcDir, 0755))
+	path := filepath.Join(srcDir, "old.sqlite")
+	db, err := sql.Open("sqlite", path)
+	require.NoError(err)
+	_, err = db.Exec(`
+CREATE TABLE version (id TEXT NOT NULL);
+INSERT INTO version VALUES ('v0.3.24');
+CREATE TABLE name (id TEXT PRIMARY KEY, scientific_name TEXT);
+INSERT INTO name VALUES ('n1', 'Felis catus');`)
+	require.NoError(err)
+	require.NoError(db.Close())
+
+	dstDir := filepath.Join(dir, "dst")
+	require.NoError(os.Mkdir(dstDir, 0755))
+	a := isfga.New()
+	err = a.Fetch(path, dstDir)
+	require.Error(err)
+	require.Contains(err.Error(), "below minimum supported "+
+		config.RepoMinVersion)
 }

@@ -19,9 +19,10 @@ var (
 	SchemaVersion = repoTag
 
 	// RepoMinVersion is the oldest SFGA schema version that sflib can migrate.
-	// Archives below this version must be brought up to RepoMinVersion using an
-	// older sflib release before further migration is possible.
-	RepoMinVersion = "v0.5.1"
+	// Schemas before v0.3.25 used column names without the `col__` prefix;
+	// the declarative migration would drop those columns with their data,
+	// so such archives are refused.
+	RepoMinVersion = "v0.3.25"
 )
 
 type GitRepo struct {

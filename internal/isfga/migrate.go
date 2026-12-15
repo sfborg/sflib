@@ -155,9 +155,11 @@ func (a *isfga) desiredSchemaFromSQL(
 // data tables are empty there and are left untouched. The version table is
 // skipped, it is set separately.
 //
-// SFGA foreign keys have no ON DELETE actions and sflib does not enable
-// foreign key enforcement, so clearing enum tables does not affect data
-// tables.
+// SFGA foreign keys have no ON DELETE actions and foreign key enforcement
+// is turned off for the connection doing the reload, so clearing enum tables
+// does not affect data tables. Enforcement has to be turned off explicitly:
+// Atlas turns it on after applying schema changes, and enum tables can
+// reference themselves (rank.col__major_rank_id).
 func reloadEnumData(
 	ctx context.Context,
 	db *sql.DB,
@@ -171,6 +173,10 @@ func reloadEnumData(
 	}
 	defer conn.Close()
 
+	// The pragma is a no-op inside a transaction, so set it before BEGIN.
+	if _, err := conn.ExecContext(ctx, "PRAGMA foreign_keys = OFF"); err != nil {
+		return fmt.Errorf("disabling foreign keys: %w", err)
+	}
 	if _, err := conn.ExecContext(ctx, "ATTACH DATABASE ? AS seed", seedPath); err != nil {
 		return fmt.Errorf("attaching seed db: %w", err)
 	}
@@ -247,6 +253,10 @@ SELECT DISTINCT m.name
 		return nil
 	}
 
+	// The pragma is a no-op inside a transaction, so set it before BEGIN.
+	if _, err := conn.ExecContext(ctx, "PRAGMA foreign_keys = OFF"); err != nil {
+		return fmt.Errorf("disabling foreign keys: %w", err)
+	}
 	if _, err := conn.ExecContext(ctx, "ATTACH DATABASE ? AS seed", seedPath); err != nil {
 		return fmt.Errorf("attaching seed db: %w", err)
 	}

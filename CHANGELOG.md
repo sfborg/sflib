@@ -5,6 +5,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.6.4] - 2026-12-15 Tue
+
 - Add: migration of SFGA archives from v0.3.25 (was v0.5.1). Older schemas
   used column names without the `col__` prefix and are still refused,
   because migration would drop their data.
@@ -282,6 +284,7 @@ Add: Fetching repo works.
 
 This document follows [changelog guidelines]
 
+[v0.6.4]: https://github.com/sfborg/sflib/compare/v0.6.3...v0.6.4
 [v0.6.3]: https://github.com/sfborg/sflib/compare/v0.6.2...v0.6.3
 [v0.6.2]: https://github.com/sfborg/sflib/compare/v0.6.1...v0.6.2
 [v0.6.1]: https://github.com/sfborg/sflib/compare/v0.6.0...v0.6.1
